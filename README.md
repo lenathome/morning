@@ -2,15 +2,15 @@
 
 A Claude Code skill, `/morning`, that produces a daily brief for a product manager, plus a companion skill, `/session-sweep`, that keeps the brief's project files current.
 
-This is my own tool, not an ekko team tool. You are welcome to copy it, but it is built around my setup: a Notion tasks database, Fathom for meetings, a folder of project files and a handful of GitHub repos. The setup section below lists what you need to swap in.
+This is my own tool, not an ekko team tool. You are welcome to copy it, but it is built around my setup: a Notion tasks database, Fathom, Claude Meetings and Gemini notes for meetings, a folder of project files and a handful of GitHub repos. The setup section below lists what you need to swap in.
 
 ## What it is
 
-`/morning` reads from Notion, Google Calendar, GitHub, Fathom and a folder of project files, then publishes one page and prints a short header in chat. The brief contains, in this order:
+`/morning` reads from Notion, Google Calendar, GitHub, meeting tools (Fathom, Claude Meetings and Gemini notes in Google Drive) and a folder of project files, then publishes one page and prints a short header in chat. The brief contains, in this order:
 
 - **Project updates.** Edits proposed by `/session-sweep` from the previous day's Claude Code sessions. They come first, so the rest of the brief is built from updated project files.
 - **Today's focus.** One sentence.
-- **To do.** Urgent today, coming up, your Fathom actions, what you are waiting on others for and merged PRs to test by hand. Parent tasks in Notion group their subtasks.
+- **To do.** Urgent today, coming up, your meeting actions from Fathom, Claude Meetings and Gemini notes, what you are waiting on others for and merged PRs to test by hand. Parent tasks in Notion group their subtasks.
 - **External meeting prep.** A company summary and each attendee's likely role, for meetings with people outside the ekko domain. Personal recurring events are skipped.
 - **PRs needing you.** Review requests and mentions, plus your own open PRs split into ready to merge and awaiting review, with a flag when one has gone stale.
 - **Ideas bank.** To-dos with no due date, split into strategic and operational.
@@ -46,7 +46,7 @@ The tool is a Claude Code skill plus small Python and shell scripts. The skill i
 - `scripts/triage_from_notion.py` reads the saved Notion query rows for the Testing triage database and writes `~/morning/state/triage-<date>.json` for the page.
 - `scripts/ack_*.py` record what you ticked off or parked, in `~/morning/state/`.
 
-The brief is JSON. Claude writes it to `~/morning/briefs/<date>.json` and never numbers anything. `scripts/render_brief.py` validates it, numbers every actionable line and writes four files: a markdown archive, a shared markdown copy without the external meeting prep (`--shared-md`), an HTML page (`scripts/brief_template.html` with the JSON embedded, rendered in the browser) and a map from number to Notion page or Fathom action. The tick-off step reads that map, which is why numbers stay stable between the page and the chat.
+The brief is JSON. Claude writes it to `~/morning/briefs/<date>.json` and never numbers anything. `scripts/render_brief.py` validates it, numbers every actionable line and writes four files: a markdown archive, a shared markdown copy without the external meeting prep (`--shared-md`), an HTML page (`scripts/brief_template.html` with the JSON embedded, rendered in the browser) and a map from number to Notion page or meeting action. The tick-off step reads that map, which is why numbers stay stable between the page and the chat.
 
 ### Background photo
 
@@ -69,7 +69,7 @@ I built it with Claude Code. The spec and the implementation plans in `docs/plan
 - [`gh`](https://cli.github.com/), authenticated (`gh auth status`).
 - `jq`, which `fetch_merged.sh` uses.
 - [`gcalcli`](https://github.com/insanum/gcalcli), with a one-time OAuth flow. Without it the calendar script returns an empty list and the brief has no meeting prep.
-- Claude Code connectors for Notion (the tasks database) and Fathom (meetings and action items). Publishing the page uses the Artifact tool. Web research for meeting prep uses Claude Code's built-in search and fetch.
+- Claude Code connectors for Notion (the tasks database), Google Calendar, Google Drive (Gemini notes), Claude Meetings and Fathom (meetings and action items). Publishing the page uses the Artifact tool. Web research for meeting prep uses Claude Code's built-in search and fetch.
 - A Notion tasks database with the properties `Name`, `Due`, `Status`, `Category`, `Type`, `Client`, `Area`, `Parent` and `Subtasks`. The skill treats `Status: Waiting` and `Status: Done` specially and drops `Type: Idea` rows. [`config.example.yaml`](config.example.yaml) holds the property names, so rename them there if yours differ.
 
 ### Install
@@ -92,7 +92,8 @@ Then edit `~/morning/config.yaml`. The values to fill in:
 - `calendar.primary_calendar`: your email, so `gcalcli` reads only your own calendar and not shared ones.
 - `calendar.internal_contacts` and `calendar.personal_events`: friends or old colleagues who should not trigger meeting prep and recurring personal events.
 - `github.ekko_repos`: the repos to scan for review requests and merged PRs. Per-project repos come from the project files.
-- `fathom.user_name`: your name as it appears as an action owner in Fathom summaries. `fathom.team_action_owners` lists colleagues whose actions you want to track.
+- `fathom.user_name`: your name as it appears as an action owner in meeting notes. `fathom.team_action_owners` lists colleagues whose actions you want to track. `fathom.lookback_days` and `fathom.team_sync_title_regex` also apply to every meeting source.
+- `claude_meetings.enabled` and `gemini_notes.enabled`: switch the Claude Meetings and Gemini notes sources on or off. Both reuse the `fathom.*` settings above.
 - `output.artifact_url`: leave empty on the first run. The skill prints the new URL and you paste it in, so every later brief goes to the same page.
 - `paths.projects_dir`: where your project files live.
 - `paths.product_os`: the product-os git repo. Step 6 publishes the shared brief to `briefs/` in it and pushes to origin/main.

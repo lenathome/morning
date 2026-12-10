@@ -63,6 +63,8 @@ github:
     - skill-forge
     - sdk-test-client
 
+# The lookback_days, user_name, team_action_owners and team_sync_title_regex
+# below apply to every meeting source (Fathom, Claude Meetings, Gemini notes).
 fathom:
   enabled: true
   # How many days back to scan for meetings and open action items.
@@ -81,6 +83,15 @@ fathom:
   # Leave empty to disable the team-actions section.
   team_action_owners:
     - Etienne
+
+# Claude Meetings: action items and summaries from meetings Claude was sent to.
+# Uses fathom.lookback_days, user_name, team_action_owners and team_sync_title_regex.
+claude_meetings:
+  enabled: true
+
+# Google Meet "Notes by Gemini" docs found in Google Drive. Same shared settings.
+gemini_notes:
+  enabled: true
 
 output:
   briefs_dir: "~/morning/briefs"
